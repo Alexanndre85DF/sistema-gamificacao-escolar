@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Cadastro Escolar</title>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+        
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCcR2PI6uYfHRVWrRnLIOO_MH69KmD1xZ0",
+            authDomain: "sistema-gamificacao-escolar.firebaseapp.com",
+            projectId: "sistema-gamificacao-escolar",
+            storageBucket: "sistema-gamificacao-escolar.firebasestorage.app",
+            messagingSenderId: "46533188655",
+            appId: "1:46533188655:web:896f0ee5705f2ef574fada"
+        };
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        
+        // Make Firebase available globally
+        window.db = db;
+    </script>
+</head>
+<body>
+    <!-- Tela de Login -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container">
+            <div class="login-header">
+                <h1>Sistema de Pontuação Ranqueada para Estudante</h1>
+                <p>Faça login para acessar o sistema</p>
+            </div>
+            
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="loginUsuario">CPF ou E-mail:</label>
+                    <input type="text" id="loginUsuario" name="usuario" required placeholder="Digite seu CPF ou e-mail">
+                </div>
+                
+                <div class="form-group">
+                    <label for="loginSenha">Senha:</label>
+                    <input type="password" id="loginSenha" name="senha" required placeholder="Digite sua senha">
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-login">
+                    <span class="btn-icon">🔐</span>
+                    Entrar
+                </button>
+                
+            </form>
+            
+            <div class="login-actions">
+                <button type="button" class="btn-link" onclick="if(window.sistemaEscolar) { window.sistemaEscolar.mostrarTrocarSenha(); } else { console.error('SistemaEscolar não encontrado!'); }">
+                    🔑 Trocar Senha
+                </button>
+            </div>
+            
+            <div class="login-signature">
+                <p>Desenvolvido por Alexandre Tolentino e Rosivania Reis © 2025</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Trocar Senha -->
+    <div id="modalTrocarSenha" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔑 Trocar Senha</h3>
+                <button class="modal-close" onclick="sistemaEscolar.fecharTrocarSenha()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="formTrocarSenha">
+                    <div class="form-group">
+                        <label for="trocarLogin">CPF ou E-mail:</label>
+                        <input type="text" id="trocarLogin" name="login" required placeholder="Digite seu CPF ou e-mail">
+                    </div>
+                    <div class="form-group">
+                        <label for="trocarSenhaAtual">Senha Atual:</label>
+                        <input type="password" id="trocarSenhaAtual" name="senhaAtual" required placeholder="Digite sua senha atual">
+                    </div>
+                    <div class="form-group">
+                        <label for="trocarNovaSenha">Nova Senha:</label>
+                        <input type="password" id="trocarNovaSenha" name="novaSenha" required placeholder="Digite sua nova senha">
+                    </div>
+                    <div class="form-group">
+                        <label for="trocarConfirmarSenha">Confirmar Nova Senha:</label>
+                        <input type="password" id="trocarConfirmarSenha" name="confirmarSenha" required placeholder="Confirme sua nova senha">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <span class="btn-icon">✓</span>
+                            Trocar Senha
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="sistemaEscolar.fecharTrocarSenha()">
+                            <span class="btn-icon">×</span>
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="mainApp" style="display: none;">
+        <!-- Menu Lateral -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Sistema de Pontuação Ranqueada para Estudante</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="menu-item active" data-tab="apresentacao">
+                    <span class="menu-icon">▢</span>
+                    Apresentação
+                </li>
+                <li class="menu-item" data-tab="cadastrar">
+                    <span class="menu-icon">+</span>
+                    Cadastrar
+                </li>
+                <li class="menu-item" data-tab="registros">
+                    <span class="menu-icon">≡</span>
+                    Registros
+                </li>
+                <li class="menu-item" data-tab="regras">
+                    <span class="menu-icon">⚙</span>
+                    Regras
+                </li>
+                <li class="menu-item" data-tab="missoes">
+                    <span class="menu-icon">★</span>
+                    Missões
+                </li>
+                <li class="menu-item" data-tab="resultados">
+                    <span class="menu-icon">▣</span>
+                    Missões Resultados
+                </li>
+                <li class="menu-item" data-tab="admin" id="adminTab" style="display: none;">
+                    <span class="menu-icon">⚙</span>
+                    Admin
+                </li>
+                <li class="menu-item" data-tab="logout">
+                    <span class="menu-icon">🚪</span>
+                    Sair
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Conteúdo Principal -->
+        <main class="main-content">
+            <!-- Aba Apresentação -->
+            <div id="apresentacao" class="tab-content active">
+                <div class="content-header apresentacao-header">
+                    <h1>Apresentação do Sistema</h1>
+                    <p>Conheça a história e os desenvolvedores por trás desta ferramenta educacional</p>
+                </div>
+
+                <div class="apresentacao-container">
+                    <div class="apresentacao-content">
+                        <div class="apresentacao-section">
+                            <h2>Sobre o Sistema</h2>
+                            <p>O <strong>Sistema de Pontuação Ranqueada para Estudante</strong> é uma ferramenta educacional inovadora desenvolvida para promover a gamificação no ambiente escolar. O sistema utiliza elementos de pontuação e ranking para estimular o engajamento e a motivação dos estudantes, transformando o processo de aprendizagem em uma experiência mais dinâmica e envolvente.</p>
+                        </div>
+
+                        <div class="apresentacao-section">
+                            <h2>Desenvolvedores</h2>
+                            <div class="desenvolvedores-grid">
+                                <div class="desenvolvedor-card">
+                                    <div class="desenvolvedor-header">
+                                        <h3>Alexandre Tolentino</h3>
+                                        <span class="cargo">Técnico de Currículo de Linguagens e suas Tecnologias</span>
+                                    </div>
+                                    <div class="desenvolvedor-info">
+                                        <p><strong>Superintendência Regional de Educação de Gurupi - TO</strong></p>
+                                        <p><strong>Mestrando em Governança e Transformação Digital pela UFT</strong></p>
+                                        <p><em>Tese de Pesquisa: "O USO DA GAMIFICAÇÃO PARA ANÁLISE DE RESULTADOS DE APRENDIZAGEM EM SALA DE AULA"</em></p>
+                                        <p>Desenvolvedor com expertise em <strong>Python</strong>, especializado em gamificações educacionais. Alexandre desenvolve soluções tecnológicas direcionadas para professores trabalharem em sala de aula, criando ferramentas que integram tecnologia e educação de forma prática e eficaz.</p>
+                                    </div>
+                                </div>
+
+                                <div class="desenvolvedor-card">
+                                    <div class="desenvolvedor-header">
+                                        <h3>Rosivania Reis</h3>
+                                        <span class="cargo">Professora e Especialista em Gamificação</span>
+                                    </div>
+                                    <div class="desenvolvedor-info">
+                                        <p><strong>Professora no Município de Novo Alegre</strong></p>
+                                        <p><strong>Superintendência Regional de Educação de Arraias</strong></p>
+                                        <p><strong>Formação Técnica em Informática e Gestão de Projetos</strong></p>
+                                        <p>Especialista em gamificação estudantil e digital, dedicada a motivar estudantes através de metodologias inovadoras. Rosivania desenvolve trabalhos focados em gamificação educacional, criando estratégias que transformam o aprendizado em uma experiência mais engajante e motivadora.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="apresentacao-section">
+                            <h2>História do Desenvolvimento</h2>
+                            <div class="historia-timeline">
+                                <div class="timeline-item">
+                                    <div class="timeline-marker">1</div>
+                                    <div class="timeline-content">
+                                        <h4>Início da Colaboração</h4>
+                                        <p>Rosivania estava trabalhando com gamificação e criou um sistema via Canva, porém enfrentava limitações técnicas - o sistema não salvava dados permanentemente.</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="timeline-item">
+                                    <div class="timeline-marker">2</div>
+                                    <div class="timeline-content">
+                                        <h4>Busca por Soluções</h4>
+                                        <p>Em busca de melhorias, Rosivania entrou em contato com Alexandre, compartilhando sua visão e os desafios enfrentados com a plataforma Canva.</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="timeline-item">
+                                    <div class="timeline-marker">3</div>
+                                    <div class="timeline-content">
+                                        <h4>Reconhecimento do Potencial</h4>
+                                        <p>Alexandre analisou o trabalho desenvolvido e identificou grande potencial na ideia, reconhecendo que o frontend já estava bem estruturado.</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="timeline-item">
+                                    <div class="timeline-marker">4</div>
+                                    <div class="timeline-content">
+                                        <h4>Desenvolvimento Técnico</h4>
+                                        <p>Utilizando a estrutura frontend já criada, Alexandre desenvolveu o sistema completo em <strong>Python</strong>, implementando backend robusto com banco de dados integrado.</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="timeline-item">
+                                    <div class="timeline-marker">5</div>
+                                    <div class="timeline-content">
+                                        <h4>Sistema Completo</h4>
+                                        <p>O resultado é um sistema completo e funcional, pronto para ser implementado e compartilhado, consolidando a gamificação como ferramenta educacional eficaz.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="apresentacao-section">
+                            <h2>Objetivo do Sistema</h2>
+                            <p>O sistema foi desenvolvido com o objetivo principal de <strong>trabalhar a gamificação e estimular os estudos</strong> através de elementos de pontuação. Esta ferramenta permite que professores:</p>
+                            <ul class="objetivos-lista">
+                                <li>Registrem pontuações dos estudantes em diversas atividades</li>
+                                <li>Criem rankings motivacionais para engajar os alunos</li>
+                                <li>Acompanhem o progresso individual e coletivo</li>
+                                <li>Implementem estratégias de gamificação personalizadas</li>
+                                <li>Compartilhem resultados com a comunidade escolar</li>
+                            </ul>
+                        </div>
+
+                        <div class="apresentacao-section">
+                            <h2>Parceria Inter-Regional</h2>
+                            <p>Este projeto representa uma <strong>parceria inovadora entre duas Superintendências Regionais de Educação</strong> do Estado do Tocantins:</p>
+                            <div class="parceria-info">
+                                <div class="parceria-item">
+                                    <h4>Superintendência Regional de Educação de Gurupi</h4>
+                                    <p>Representada por Alexandre Tolentino, técnico especializado em linguagens e tecnologias, com expertise em desenvolvimento Python e gamificações educacionais.</p>
+                                </div>
+                                <div class="parceria-item">
+                                    <h4>Superintendência Regional de Educação de Arraias</h4>
+                                    <p>Representada por Rosivania Reis, professora do município de Novo Alegre, especialista em gamificação estudantil e digital.</p>
+                                </div>
+                            </div>
+                            <p><strong>A gamificação não tem fronteiras!</strong> Esta colaboração demonstra como a educação pode ser transformada através da união de diferentes regiões, conhecimentos e experiências, criando soluções que beneficiam toda a comunidade educacional tocantinense.</p>
+                        </div>
+
+                        <div class="apresentacao-section">
+                            <h2>Metodologia</h2>
+                            <p>Esta colaboração exemplifica como a <strong>combinação de expertise educacional e tecnológica</strong> pode resultar em soluções inovadoras. Rosivania trouxe a visão pedagógica e a experiência em gamificação, enquanto Alexandre contribuiu com o conhecimento técnico e a implementação prática, criando uma ferramenta que realmente atende às necessidades do ambiente educacional.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba Cadastrar -->
+            <div id="cadastrar" class="tab-content">
+                <div class="content-header">
+                    <h1>Cadastro de Dados Escolares</h1>
+                    <p>Preencha os dados conforme necessário</p>
+                </div>
+
+                <div class="form-container">
+                    <form id="cadastroForm">
+                        <div class="form-section">
+                            <h3>Dados da Escola</h3>
+                            <div class="form-group">
+                                <label for="escolaNome">Nome da Escola:</label>
+                                <input type="text" id="escolaNome" name="escolaNome" required>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Dados da Turma</h3>
+                            <div class="form-group">
+                                <label for="turmaNome">Nome da Turma:</label>
+                                <input type="text" id="turmaNome" name="turmaNome" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="turmaProfessor">Nome do Professor(a):</label>
+                                <input type="text" id="turmaProfessor" name="turmaProfessor" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="turmaComponente">Componente Curricular:</label>
+                                <input type="text" id="turmaComponente" name="turmaComponente" required>
+                            </div>
+                        </div>
+
+                        <!-- Seção para gerenciar estudantes de uma turma específica -->
+                        <div id="gerenciarEstudantes" class="form-section" style="display: none;">
+                            <h3>Gerenciar Estudantes da Turma</h3>
+                            <div class="turma-info">
+                                <h4>Informações da Turma</h4>
+                                <p><strong>Escola:</strong> <span id="infoEscola"></span></p>
+                                <p><strong>Professor:</strong> <span id="infoProfessor"></span></p>
+                                <p><strong>Componente Curricular:</strong> <span id="infoComponente"></span></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="novoEstudante">Adicionar Novo Estudante:</label>
+                                <div class="input-group">
+                                    <input type="text" id="novoEstudante" placeholder="Digite o nome do estudante">
+                                    <button type="button" class="btn btn-add" onclick="adicionarNovoEstudante()">
+                                        <span class="btn-icon">+</span>
+                                        Adicionar
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="listaEstudantesTurma" class="lista-estudantes-turma">
+                                <!-- Lista de estudantes da turma será exibida aqui -->
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-primary" onclick="salvarEstudantesTurma()">
+                                    <span class="btn-icon">✓</span>
+                                    Salvar Alterações
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="cancelarGerenciamento()">
+                                    <span class="btn-icon">×</span>
+                                    Cancelar
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Dados do Estudante</h3>
+                            <div id="estudantesContainer">
+                                <div class="estudante-item-form">
+                                    <div class="form-group">
+                                        <label for="estudanteNome">Nome do Estudante:</label>
+                                        <div class="input-group">
+                                            <input type="text" id="estudanteNome" name="estudanteNome">
+                                            <button type="button" class="btn btn-add" onclick="adicionarEstudante()">
+                                                <span class="btn-icon">+</span>
+                                                Adicionar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="listaEstudantes" class="lista-estudantes">
+                                <!-- Lista de estudantes será exibida aqui -->
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <span class="btn-icon">✓</span>
+                                Salvar
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="limparFormulario()">
+                                <span class="btn-icon">×</span>
+                                Limpar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Aba Registros -->
+            <div id="registros" class="tab-content">
+                <div class="content-header">
+                    <h1>Registros Escolares</h1>
+                    <p>Visualize as escolas cadastradas e seus dados</p>
+                </div>
+
+                <div class="registros-container">
+                    <div id="listaEscolas" class="escolas-lista">
+                        <!-- As escolas serão carregadas aqui dinamicamente -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba Regras -->
+            <div id="regras" class="tab-content">
+                <div class="content-header">
+                    <h1>Sistema de Pontuação Ranqueada para Estudante</h1>
+                    <p>Regras e critérios do sistema de pontuação rankeada</p>
+                </div>
+
+                <div class="regras-container">
+                    <div class="regras-content">
+                        <section class="regras-section">
+                            <h2>Sistema de Pontuação para Gamificação Rankeada</h2>
+                            <p>O sistema de pontuação para gamificação rankeada é uma ferramenta eficaz para aumentar o engajamento e a motivação dos estudantes. Neste modelo, cada estudante será classificado de acordo com seu desempenho em diversas atividades. As classificações vão de D a SSS, sendo D a nota mais baixa e SSS a mais alta com pelo menos 2 patentes cada rank. O sistema é projetado para avaliar atividades individuais e coletivas, apresentações, dinâmicas e jogos.</p>
+                        </section>
+
+                        <section class="regras-section">
+                            <h3>Estrutura de Classificação</h3>
+                            <p>As classificações são distribuídas da seguinte forma:</p>
+                            <div class="classificacao-grid">
+                                <div class="classificacao-item rank-d">
+                                    <strong>D:</strong> Desempenho abaixo do esperado.
+                                </div>
+                                <div class="classificacao-item rank-c">
+                                    <strong>C:</strong> Desempenho aceitável com espaço para melhorias.
+                                </div>
+                                <div class="classificacao-item rank-b">
+                                    <strong>B:</strong> Bom desempenho, demonstrando compreensão adequada.
+                                </div>
+                                <div class="classificacao-item rank-a">
+                                    <strong>A:</strong> Excelente desempenho, superando as expectativas.
+                                </div>
+                                <div class="classificacao-item rank-s">
+                                    <strong>S:</strong> Desempenho excepcional, com contribuições significativas.
+                                </div>
+                                <div class="classificacao-item rank-ss">
+                                    <strong>SS:</strong> Desempenho extraordinário, com impacto notável.
+                                </div>
+                                <div class="classificacao-item rank-sss">
+                                    <strong>SSS:</strong> Desempenho magistral, exemplar e inspirador.
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="regras-section">
+                            <h3>Critérios de Avaliação</h3>
+                            <p>Os critérios de avaliação são divididos em várias categorias, cada uma com seu próprio peso no sistema de pontuação final.</p>
+                            
+                            <div class="criterios-grid">
+                                <div class="criterio-card">
+                                    <h4>Missões Individuais</h4>
+                                    <ul>
+                                        <li><strong>Completude e Precisão:</strong> Avalia se a atividade foi concluída conforme as instruções e com precisão.</li>
+                                        <li><strong>Criatividade e Originalidade:</strong> Mede a capacidade do estudante de apresentar soluções inovadoras.</li>
+                                        <li><strong>Pontualidade:</strong> Verifica se a atividade foi entregue dentro do prazo estipulado.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="criterio-card">
+                                    <h4>Missões Coletivas</h4>
+                                    <ul>
+                                        <li><strong>Colaboração e Trabalho em Equipe:</strong> Avalia a capacidade do estudante de trabalhar efetivamente em grupo.</li>
+                                        <li><strong>Contribuição:</strong> Mede o nível de contribuição do estudante para o sucesso do grupo.</li>
+                                        <li><strong>Comunicação:</strong> Examina a clareza e eficácia na troca de ideias e informações.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="criterio-card">
+                                    <h4>Apresentações</h4>
+                                    <ul>
+                                        <li><strong>Clareza e Estrutura:</strong> Avalia a organização e clareza da apresentação.</li>
+                                        <li><strong>Engajamento do Público:</strong> Mede a capacidade do estudante de manter o público interessado.</li>
+                                        <li><strong>Conteúdo:</strong> Analisa a profundidade e relevância do conteúdo apresentado.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="criterio-card">
+                                    <h4>Dinâmicas e Jogos</h4>
+                                    <ul>
+                                        <li><strong>Participação Ativa:</strong> Avalia o envolvimento do estudante nas atividades.</li>
+                                        <li><strong>Desempenho em Desafios:</strong> Mede a habilidade em resolver desafios propostos.</li>
+                                        <li><strong>Espírito Esportivo:</strong> Examina a atitude do estudante em relação à competição e colaboração.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="regras-section">
+                            <h3>Implementação do Sistema</h3>
+                            <ol>
+                                <li><strong>Definição de Pontuação:</strong> Cada atividade é atribuída a uma pontuação máxima de 100, com critérios específicos para cada categoria.</li>
+                                <li><strong>Registro de Desempenho:</strong> Os professores registram as pontuações dos estudantes em cada atividade.</li>
+                                <li><strong>Cálculo da Classificação:</strong> A classificação final é calculada com base na média ponderada das pontuações de todas as atividades.</li>
+                                <li><strong>Feedback e Ajustes:</strong> Os estudantes recebem feedback regular sobre seu desempenho e podem ajustar suas estratégias de aprendizado conforme necessário.</li>
+                            </ol>
+                        </section>
+
+                        <section class="regras-section">
+                            <h3>Benefícios do Sistema</h3>
+                            <div class="beneficios-grid">
+                                <div class="beneficio-item">
+                                    <h4>Motivação Aumentada</h4>
+                                    <p>A gamificação incentiva os estudantes a se engajarem mais nas atividades educacionais.</p>
+                                </div>
+                                <div class="beneficio-item">
+                                    <h4>Reconhecimento de Esforço</h4>
+                                    <p>Estudantes são reconhecidos por seu esforço e desempenho, o que pode aumentar a autoestima.</p>
+                                </div>
+                                <div class="beneficio-item">
+                                    <h4>Desenvolvimento de Habilidades</h4>
+                                    <p>Promove o desenvolvimento de habilidades importantes, como trabalho em equipe, resolução de problemas e comunicação.</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="regras-section">
+                            <h3>Pontuação das Atividades por Complexidade</h3>
+                            <div class="pontuacao-table">
+                                <div class="pontuacao-item">
+                                    <span class="atividade">1. Presença</span>
+                                    <span class="pontos">0-10 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">2. Colaboração</span>
+                                    <span class="pontos">0-20 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">3. Participação</span>
+                                    <span class="pontos">0-15 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">4. Simulado</span>
+                                    <span class="pontos">0-30 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">5. Lista de Atividade</span>
+                                    <span class="pontos">0-50 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">6. Visto no Caderno</span>
+                                    <span class="pontos">0-25 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">7. Leitura de Livros da Biblioteca</span>
+                                    <span class="pontos">0-20 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">8. Apresentação</span>
+                                    <span class="pontos">0-60 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">9. Quiz</span>
+                                    <span class="pontos">0-20 pontos</span>
+                                </div>
+                                <div class="pontuacao-item">
+                                    <span class="atividade">10. Produção textual</span>
+                                    <span class="pontos">0-60 pontos</span>
+                                </div>
+                            </div>
+                            <p class="pontuacao-maxima"><strong>Pontuação máxima: 500 pontos</strong></p>
+                        </section>
+
+                        <section class="regras-section">
+                            <h3>Eventos Gamificados</h3>
+                            <div class="eventos-grid">
+                                <div class="evento-card">
+                                    <h4>Evento Único</h4>
+                                    <p>Os estudantes que acertarem a partir de 70% do simulado ganham <strong>100 pontos extras</strong>.</p>
+                                </div>
+                                <div class="evento-card">
+                                    <h4>Evento Secreto (bimestral)</h4>
+                                    <p>Uma gincana interdisciplinar de português, geografia e educação física revisando os descritores do Aprova Brasil:</p>
+                                    <ul>
+                                        <li>2º lugar: <strong>20 pontos</strong></li>
+                                        <li>1º lugar: <strong>40 pontos</strong></li>
+                                    </ul>
+                                </div>
+                                <div class="evento-card">
+                                    <h4>Evento "Minha rede de apoio" (bimestral)</h4>
+                                    <p>Os estudantes que comparecerem no conselho ganham <strong>20 pontos</strong> e quem trouxer um responsável ganha mais <strong>30 pontos</strong>.</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="regras-section">
+                            <h3>Distribuição de Patentes por Classificação</h3>
+                            <div class="patentes-container">
+                                <div class="patente-rank">
+                                    <h4 class="rank-d">Rank D</h4>
+                                    <p>Média de 0 a 4,9 | Pontuação: 0-50 pontos</p>
+                                    <div class="patentes">
+                                        <span class="patente">Ferro I: 0-25 pontos</span>
+                                        <span class="patente">Ferro II: 26-50 pontos</span>
+                                    </div>
+                                </div>
+
+                                <div class="patente-rank">
+                                    <h4 class="rank-c">Rank C</h4>
+                                    <p>Média de 5,0 a 6,4 | Pontuação: 51-100 pontos</p>
+                                    <div class="patentes">
+                                        <span class="patente">Bronze I: 51-75 pontos</span>
+                                        <span class="patente">Bronze II: 76-100 pontos</span>
+                                    </div>
+                                </div>
+
+                                <div class="patente-rank">
+                                    <h4 class="rank-b">Rank B</h4>
+                                    <p>Média de 6,5 a 7,9 | Pontuação: 101-150 pontos</p>
+                                    <div class="patentes">
+                                        <span class="patente">Prata I: 101-125 pontos</span>
+                                        <span class="patente">Prata II: 126-150 pontos</span>
+                                    </div>
+                                </div>
+
+                                <div class="patente-rank">
+                                    <h4 class="rank-a">Rank A</h4>
+                                    <p>Média de 8,0 a 8,9 | Pontuação: 151-200 pontos</p>
+                                    <div class="patentes">
+                                        <span class="patente">Ouro I: 151-175 pontos</span>
+                                        <span class="patente">Ouro II: 176-200 pontos</span>
+                                    </div>
+                                </div>
+
+                                <div class="patente-rank">
+                                    <h4 class="rank-s">Rank S</h4>
+                                    <p>Média de 9,0 a 9,4 | Pontuação: 201-250 pontos</p>
+                                    <div class="patentes">
+                                        <span class="patente">Platina I: 201-225 pontos</span>
+                                        <span class="patente">Platina II: 226-250 pontos</span>
+                                    </div>
+                                </div>
+
+                                <div class="patente-rank">
+                                    <h4 class="rank-ss">Rank SS</h4>
+                                    <p>Média de 9,5 a 9,9 | Pontuação: 251-350 pontos</p>
+                                    <div class="patentes">
+                                        <span class="patente">Esmeralda I: 251-300 pontos</span>
+                                        <span class="patente">Esmeralda II: 301-350 pontos</span>
+                                    </div>
+                                </div>
+
+                                <div class="patente-rank">
+                                    <h4 class="rank-sss">Rank SSS</h4>
+                                    <p>Média de 10,0 | Pontuação: 351-500 pontos</p>
+                                    <div class="patentes">
+                                        <span class="patente">Diamante I: 351-390 pontos</span>
+                                        <span class="patente">Diamante II: 391-430 pontos</span>
+                                        <span class="patente">Mestre: 431-460 pontos</span>
+                                        <span class="patente">Grão-Mestre: 461-490 pontos</span>
+                                        <span class="patente">Desafiante: 491-500 pontos</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba Missões -->
+            <div id="missoes" class="tab-content">
+                <div class="content-header">
+                    <h1>Sistema de Missões</h1>
+                    <p>Registre as pontuações dos estudantes em cada atividade</p>
+                </div>
+
+                <div class="missoes-container">
+                    <div class="turmas-lista">
+                        <h3>Selecione uma Turma</h3>
+                        <div id="listaTurmasMissoes" class="turmas-grid">
+                            <!-- Lista de turmas será carregada aqui -->
+                        </div>
+                    </div>
+
+                    <div id="pontuacaoContainer" class="pontuacao-container" style="display: none;">
+                        <div class="pontuacao-header">
+                            <h3 id="turmaSelecionada"></h3>
+                            <button class="btn btn-primary" onclick="salvarPontuacoes()">
+                                <span class="btn-icon">✓</span>
+                                Salvar Pontuações
+                            </button>
+                        </div>
+
+                        <div class="pontuacao-table-container">
+                            <table class="pontuacao-table">
+                                <thead>
+                                    <tr>
+                                        <th>Estudante</th>
+                                        <th>Presença<br><small>Máx: 10</small></th>
+                                        <th>Colaboração<br><small>Máx: 20</small></th>
+                                        <th>Participação<br><small>Máx: 15</small></th>
+                                        <th>Simulado<br><small>Máx: 30</small></th>
+                                        <th>Lista de Atividade<br><small>Máx: 50</small></th>
+                                        <th>Visto no Caderno<br><small>Máx: 25</small></th>
+                                        <th>Leitura de Livros<br><small>Máx: 20</small></th>
+                                        <th>Apresentação<br><small>Máx: 60</small></th>
+                                        <th>Quiz<br><small>Máx: 20</small></th>
+                                        <th>Produção Textual<br><small>Máx: 60</small></th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabelaPontuacoes">
+                                    <!-- Dados dos estudantes serão carregados aqui -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba Missões Resultados -->
+            <div id="resultados" class="tab-content">
+                <div class="content-header">
+                    <h1>Missões Resultados</h1>
+                    <p>Análise e ranking das pontuações dos estudantes</p>
+                </div>
+
+                <div class="resultados-container">
+                    <!-- Filtros -->
+                    <div class="filtros-section">
+                        <h3>Filtros</h3>
+                        <div class="filtros-grid">
+                            <div class="filtro-item">
+                                <label for="filtroEscola">Escola:</label>
+                                <select id="filtroEscola" onchange="sistemaEscolar.aplicarFiltros()">
+                                    <option value="">Todas as escolas</option>
+                                </select>
+                            </div>
+                            <div class="filtro-item">
+                                <label for="filtroTurma">Turma:</label>
+                                <select id="filtroTurma" onchange="sistemaEscolar.aplicarFiltros()">
+                                    <option value="">Todas as turmas</option>
+                                </select>
+                            </div>
+                            <div class="filtro-item">
+                                <label for="filtroOrdenacao">Ordenar por:</label>
+                                <select id="filtroOrdenacao" onchange="sistemaEscolar.aplicarFiltros()">
+                                    <option value="total">Pontuação Total</option>
+                                    <option value="nome">Nome do Estudante</option>
+                                    <option value="escola">Escola</option>
+                                    <option value="turma">Turma</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estatísticas Gerais -->
+                    <div class="estatisticas-section">
+                        <h3>Estatísticas Gerais</h3>
+                        <div class="estatisticas-grid">
+                            <div class="estatistica-card">
+                                <div class="estatistica-numero" id="totalEstudantes">0</div>
+                                <div class="estatistica-label">Total de Estudantes</div>
+                            </div>
+                            <div class="estatistica-card">
+                                <div class="estatistica-numero" id="mediaGeral">0</div>
+                                <div class="estatistica-label">Média Geral</div>
+                            </div>
+                            <div class="estatistica-card">
+                                <div class="estatistica-numero" id="maiorPontuacao">0</div>
+                                <div class="estatistica-label">Maior Pontuação</div>
+                            </div>
+                            <div class="estatistica-card">
+                                <div class="estatistica-numero" id="menorPontuacao">0</div>
+                                <div class="estatistica-label">Menor Pontuação</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ranking -->
+                    <div class="ranking-section">
+                        <h3>Ranking de Estudantes</h3>
+                        <div class="ranking-container">
+                            <div class="ranking-header">
+                                <div class="ranking-col posicao">#</div>
+                                <div class="ranking-col estudante">Estudante</div>
+                                <div class="ranking-col escola">Escola</div>
+                                <div class="ranking-col turma">Turma</div>
+                                <div class="ranking-col pontuacao">Pontuação</div>
+                                <div class="ranking-col patente">Patente</div>
+                            </div>
+                            <div id="rankingLista" class="ranking-lista">
+                                <!-- Lista de estudantes será carregada aqui -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráficos -->
+                    <div class="graficos-section">
+                        <h3>Análise Visual</h3>
+                        <div class="graficos-grid">
+                            <div class="grafico-card">
+                                <h4>Distribuição de Pontuações</h4>
+                                <div id="graficoDistribuicao" class="grafico-container">
+                                    <!-- Gráfico será gerado aqui -->
+                                </div>
+                            </div>
+                            <div class="grafico-card">
+                                <h4>Top 10 Estudantes</h4>
+                                <div id="graficoTop10" class="grafico-container">
+                                    <!-- Gráfico será gerado aqui -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Relatórios -->
+                    <div class="relatorios-section">
+                        <h3>Relatórios</h3>
+                        <div class="relatorios-actions">
+                            <button class="btn btn-primary" onclick="sistemaEscolar.exportarRelatorio('pdf')">
+                                <span class="btn-icon">📄</span>
+                                Exportar PDF
+                            </button>
+                            <button class="btn btn-secondary" onclick="sistemaEscolar.exportarRelatorio('excel')">
+                                <span class="btn-icon">📊</span>
+                                Exportar Excel
+                            </button>
+                            <button class="btn btn-info" onclick="sistemaEscolar.imprimirRelatorio()">
+                                <span class="btn-icon">🖨️</span>
+                                Imprimir
+                            </button>
+                            <button class="btn btn-success" onclick="sistemaEscolar.gerarLinkPublico()">
+                                <span class="btn-icon">🔗</span>
+                                Gerar Link Público
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba Admin -->
+            <div id="admin" class="tab-content">
+                <div class="content-header">
+                    <h1>Painel Administrativo</h1>
+                    <p>Gerenciamento de usuários e configurações do sistema</p>
+                </div>
+
+                <div class="admin-container">
+                    <!-- Gerenciamento de Usuários -->
+                    <div class="admin-section">
+                        <h3>Gerenciar Usuários</h3>
+                        <div class="admin-actions">
+                            <button class="btn btn-primary" onclick="sistemaEscolar.mostrarFormularioUsuario()">
+                                <span class="btn-icon">+</span>
+                                Novo Usuário
+                            </button>
+                            <button class="btn btn-secondary" onclick="sistemaEscolar.carregarUsuarios()">
+                                <span class="btn-icon">🔄</span>
+                                Atualizar Lista
+                            </button>
+                        </div>
+
+                        <!-- Formulário de Usuário -->
+                        <div id="formularioUsuario" class="usuario-form" style="display: none;">
+                            <h4>Dados do Usuário</h4>
+                            <form id="usuarioForm">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="usuarioNome">Nome Completo:</label>
+                                        <input type="text" id="usuarioNome" name="nome" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="usuarioCpf">CPF:</label>
+                                        <input type="text" id="usuarioCpf" name="cpf" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="usuarioEmail">E-mail:</label>
+                                        <input type="email" id="usuarioEmail" name="email" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="usuarioTipo">Tipo de Usuário:</label>
+                                        <select id="usuarioTipo" name="tipo" required>
+                                            <option value="professor">Professor</option>
+                                            <option value="coordenador">Coordenador</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="usuarioSenha">Senha:</label>
+                                        <input type="password" id="usuarioSenha" name="senha" placeholder="Deixe em branco para manter atual">
+                                    </div>
+                                    <div class="form-group">
+                                        <!-- Campo vazio para manter layout -->
+                                    </div>
+                                </div>
+
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">
+                                        <span class="btn-icon">✓</span>
+                                        Salvar Usuário
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" onclick="sistemaEscolar.cancelarFormularioUsuario()">
+                                        <span class="btn-icon">×</span>
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Lista de Usuários -->
+                        <div class="usuarios-lista">
+                            <h4>Usuários Cadastrados</h4>
+                            <div id="listaUsuarios" class="usuarios-table">
+                                <!-- Lista será carregada aqui -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estatísticas do Sistema -->
+                    <div class="admin-section">
+                        <h3>Estatísticas do Sistema</h3>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalUsuarios">0</div>
+                                <div class="stat-label">Total de Usuários</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalEscolas">0</div>
+                                <div class="stat-label">Escolas Cadastradas</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalTurmas">0</div>
+                                <div class="stat-label">Turmas Ativas</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalEstudantes">0</div>
+                                <div class="stat-label">Estudantes Cadastrados</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alterar Senha do Próprio Usuário -->
+                    <div class="admin-section" id="alterarSenhaSection" style="display: none;">
+                        <h3>Alterar Minha Senha</h3>
+                        <form id="alterarSenhaForm" class="usuario-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="senhaAtual">Senha Atual:</label>
+                                    <input type="password" id="senhaAtual" name="senhaAtual" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="novaSenha">Nova Senha:</label>
+                                    <input type="password" id="novaSenha" name="novaSenha" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="confirmarSenha">Confirmar Nova Senha:</label>
+                                    <input type="password" id="confirmarSenha" name="confirmarSenha" required>
+                                </div>
+                                <div class="form-group">
+                                    <!-- Campo vazio para manter layout -->
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <span class="btn-icon">✓</span>
+                                    Alterar Senha
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="sistemaEscolar.cancelarAlterarSenha()">
+                                    <span class="btn-icon">×</span>
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Configurações do Sistema -->
+                    <div class="admin-section">
+                        <h3>Configurações</h3>
+                        <div class="config-options">
+                            <button class="btn btn-info" onclick="sistemaEscolar.mostrarAlterarSenha()">
+                                <span class="btn-icon">🔒</span>
+                                Alterar Minha Senha
+                            </button>
+                            <button class="btn btn-warning" onclick="sistemaEscolar.exportarDados()">
+                                <span class="btn-icon">📤</span>
+                                Exportar Dados
+                            </button>
+                            <button class="btn btn-danger" onclick="sistemaEscolar.limparDados()">
+                                <span class="btn-icon">🗑️</span>
+                                Limpar Todos os Dados
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
